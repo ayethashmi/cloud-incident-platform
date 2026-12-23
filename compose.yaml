@@ -1,7 +1,7 @@
 services:
   app:
     build: .
-    image: incident-demo:1.0
+    image: ${APP_IMAGE:-incident-demo:1.0}
     container_name: incident-demo
     ports:
       - "127.0.0.1:8080:8080"
