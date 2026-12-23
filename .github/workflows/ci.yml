@@ -109,6 +109,26 @@ jobs:
             http://127.0.0.1:8080/ \
             | grep -F "Application is operational"
 
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      - name: Provision and validate gateway
+        run: |
+          terraform -chdir=infra init -input=false
+          terraform -chdir=infra fmt -check
+          terraform -chdir=infra validate
+          terraform -chdir=infra apply -auto-approve -input=false
+          terraform -chdir=infra plan -detailed-exitcode
+
+      - name: Test API rate limiting
+        run: |
+          python3 monitor/load_test.py
+          sleep 3
+          test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/services)" = "200"
+
       - name: Package verified release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
@@ -133,6 +153,13 @@ jobs:
           retention-days: 3
           if-no-files-found: error
           compression-level: 0
+
+      - name: Destroy test gateway
+        if: always()
+        run: |
+          if [ -f infra/terraform.tfstate ]; then
+            terraform -chdir=infra destroy -auto-approve -input=false
+          fi
 
       - name: Clean up
         if: always()
