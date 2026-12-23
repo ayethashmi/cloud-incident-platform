@@ -1,0 +1,46 @@
+name: Infrastructure CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Validate Python syntax
+        run: python3 -m compileall -q monitor
+
+      - name: Validate Docker Compose
+        run: docker compose config --quiet
+
+      - name: Validate Prometheus configuration
+        run: |
+          docker compose run --rm --no-deps \
+            --entrypoint /bin/promtool prometheus \
+            check config /etc/prometheus/prometheus.yml
+
+      - name: Build and start application
+        run: docker compose up -d --build --wait app
+
+      - name: Test application response
+        run: |
+          curl --fail --silent --show-error \
+            --max-time 5 http://127.0.0.1:8080/ \
+            | grep -F "Application is operational"
+
+      - name: Clean up
+        if: always()
+        run: docker compose down --remove-orphans
