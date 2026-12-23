@@ -21,7 +21,16 @@ jobs:
           persist-credentials: false
 
       - name: Validate Python syntax
-        run: python3 -m compileall -q monitor
+        run: python3 -m compileall -q monitor app
+
+      - name: Generate temporary database credentials
+        run: |
+          admin=$(openssl rand -hex 24)
+          reader=$(openssl rand -hex 24)
+          echo "::add-mask::$admin"
+          echo "::add-mask::$reader"
+          printf 'POSTGRES_PASSWORD=%s\n' "$admin" >> "$GITHUB_ENV"
+          printf 'DB_APP_PASSWORD=%s\n' "$reader" >> "$GITHUB_ENV"
 
       - name: Validate Docker Compose
         run: docker compose config --quiet
@@ -32,6 +41,18 @@ jobs:
             --entrypoint /bin/promtool prometheus \
             check config /etc/prometheus/prometheus.yml
 
+      - name: Initialize test database
+        run: |
+          docker compose up -d --wait db
+          docker compose exec -T db psql \
+            -U incidentadmin -d incidentdb \
+            -v ON_ERROR_STOP=1 < database/schema.sql
+          docker compose exec -T db psql \
+            -U incidentadmin -d incidentdb \
+            -v ON_ERROR_STOP=1 \
+            -v app_password="$DB_APP_PASSWORD" \
+            < database/permissions.sql
+
       - name: Build and start application
         run: docker compose up -d --build --wait app
 
@@ -41,13 +62,20 @@ jobs:
             --max-time 5 http://127.0.0.1:8080/ \
             | grep -F "Application is operational"
 
+      - name: Test database-backed API
+        run: |
+          curl --fail --silent --show-error \
+            --max-time 10 http://127.0.0.1:8080/api/services \
+            | python3 -c 'import json,sys; assert len(json.load(sys.stdin)["services"]) == 4'
+
       - name: Test automatic rollback
         run: |
           before=$(docker inspect --format '{{.Image}}' incident-demo)
 
           bad_context=$(mktemp -d)
           mkdir "$bad_context/app"
-          cp Dockerfile "$bad_context/"
+          cp Dockerfile .dockerignore "$bad_context/"
+          cp -r app/. "$bad_context/app/"
           printf 'Defective application\n' > "$bad_context/app/index.html"
 
           docker build -t incident-demo:ci-bad "$bad_context"

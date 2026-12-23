@@ -3,6 +3,11 @@ services:
     build: .
     image: ${APP_IMAGE:-incident-demo:1.0}
     container_name: incident-demo
+    environment:
+      DB_HOST: db
+      DB_NAME: incidentdb
+      DB_USER: incidentreader
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:-}
     ports:
       - "127.0.0.1:8080:8080"
     healthcheck:
@@ -10,6 +15,22 @@ services:
       interval: 5s
       timeout: 3s
       retries: 2
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: incidentdb
+      POSTGRES_USER: incidentadmin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
   prometheus:
     image: prom/prometheus:v3.17.0
     ports:
@@ -56,3 +77,4 @@ volumes:
   grafana-data:
   alertmanager-data:
   node-data:
+  postgres-data:
