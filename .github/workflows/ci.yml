@@ -64,6 +64,31 @@ jobs:
             http://127.0.0.1:8080/ \
             | grep -F "Application is operational"
 
+      - name: Package verified release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p release
+
+          image="incident-demo:release-${GITHUB_SHA:0:12}"
+
+          docker tag "$(docker inspect --format '{{.Image}}' incident-demo)" "$image"
+
+          docker save "$image" | gzip > release/application.tar.gz
+          printf '%s\n' "$image" > release/image.txt
+
+          cd release
+          sha256sum application.tar.gz image.txt > SHA256SUMS
+
+      - name: Upload verified release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: verified-release
+          path: release/
+          retention-days: 3
+          if-no-files-found: error
+          compression-level: 0
+
       - name: Clean up
         if: always()
         run: docker compose down --remove-orphans
