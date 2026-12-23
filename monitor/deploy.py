@@ -2,6 +2,7 @@ import os
 import re
 import sys
 import subprocess
+import json
 from pathlib import Path
 from urllib.request import urlopen
 from uuid import uuid4
@@ -9,7 +10,6 @@ from incident_log import record_event
 
 ROOT = Path(__file__).resolve().parents[1]
 URL = "http://127.0.0.1:8080/"
-
 
 def verify():
     with urlopen(URL, timeout=5) as response:
@@ -21,6 +21,16 @@ def verify():
         if b"Application is operational" not in body:
             raise RuntimeError("Application content check failed")
 
+    with urlopen(URL + "api/services", timeout=5) as response:
+        try:
+            data = json.load(response)
+        except ValueError:
+            raise RuntimeError("Invalid API response")
+
+        if not isinstance(data, dict) or not isinstance(
+            data.get("services"), list
+        ):
+            raise RuntimeError("Database API verification failed")
 
 def save_active_image(image):
     path = ROOT / ".env"

@@ -14,3 +14,5 @@ secrets/
 *.tfstate*
 *.tfvars
 *.tfvars.json
+
+backups/

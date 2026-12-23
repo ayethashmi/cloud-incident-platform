@@ -68,6 +68,23 @@ jobs:
             --max-time 10 http://127.0.0.1:8080/api/services \
             | python3 -c 'import json,sys; assert len(json.load(sys.stdin)["services"]) == 4'
 
+      - name: Test database dependency failure
+        run: |
+          docker compose stop db
+
+          test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/)" = "200"
+
+          test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/services)" = "503"
+
+          docker compose up -d --wait db
+
+          curl --fail --silent --show-error \
+            http://127.0.0.1:8080/api/services \
+            | python3 -c 'import json,sys; assert len(json.load(sys.stdin)["services"]) == 4'
+
+      - name: Verify database backup and restoration
+        run: python3 monitor/backup.py
+
       - name: Test automatic rollback
         run: |
           before=$(docker inspect --format '{{.Image}}' incident-demo)

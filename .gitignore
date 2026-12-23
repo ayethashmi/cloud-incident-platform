@@ -26,3 +26,5 @@ secrets/
 *.save
 *.bak
 *~
+
+backups/
