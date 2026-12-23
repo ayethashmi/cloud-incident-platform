@@ -1,0 +1,16 @@
+.git
+logs/
+reports/
+__pycache__/
+**/__pycache__/
+*.pyc
+.venv/
+.env
+.env.*
+*.pem
+*.key
+secrets/
+.terraform/
+*.tfstate*
+*.tfvars
+*.tfvars.json
