@@ -51,3 +51,12 @@ groups:
           severity: critical
         annotations:
           summary: "Database-backed API unavailable while application root remains healthy"
+  - name: gateway-alerts
+    rules:
+      - alert: GatewayUnavailable
+        expr: (probe_success{job="gateway"} == 0) and on() (probe_success{job="application"} == 1)
+        for: 10s
+        labels:
+          severity: critical
+        annotations:
+          summary: "NGINX gateway unavailable while application remains healthy"
