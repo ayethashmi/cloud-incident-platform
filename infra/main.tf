@@ -11,6 +11,10 @@ provider "docker" {
   host = "unix:///var/run/docker.sock"
 }
 
+variable "compose_network" {
+  type = string
+}
+
 variable "gateway_port" {
   type    = number
   default = 8000
@@ -27,7 +31,7 @@ resource "docker_container" "gateway" {
   restart = "unless-stopped"
 
   networks_advanced {
-    name = "cloud-incident-platform_default"
+    name = var.compose_network
   }
 
   ports {

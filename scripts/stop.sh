@@ -4,6 +4,9 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+project_name=$(docker compose config --format json | python3 -c 'import json, sys; print(json.load(sys.stdin)["name"])')
+export TF_VAR_compose_network="${project_name}_default"
+
 echo "Removing Terraform-managed gateway..."
 
 if [ -f infra/terraform.tfstate ]; then
