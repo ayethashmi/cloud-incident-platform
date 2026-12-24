@@ -115,6 +115,11 @@ jobs:
           terraform_version: 1.17.3
           terraform_wrapper: false
 
+      - name: Resolve Terraform network
+        run: |
+          project_name=$(docker compose config --format json | python3 -c 'import json, sys; print(json.load(sys.stdin)["name"])')
+          printf 'TF_VAR_compose_network=%s_default\n' "$project_name" >> "$GITHUB_ENV"
+
       - name: Provision and validate gateway
         run: |
           terraform -chdir=infra init -input=false
