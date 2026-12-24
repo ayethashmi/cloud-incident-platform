@@ -56,14 +56,14 @@ PostgreSQL and NGINX.
 
 | Test | Observed result |
 |---|---|
-| Application recovery | 2.68 seconds |
+| Application recovery | 2.68s and 3.20s in validated tests |
 | Failed deployment rollback | 10.58 seconds |
 | Backup and restoration verification | 5.03 seconds |
 | Controlled API burst | 50 requests in 0.15 seconds |
 | Rate-limited requests | 39 of 50 |
 | Database connectivity loss | Detected and escalated |
 | Gateway failure | Detected and escalated |
-| Incident reporting | 9 incidents recorded |
+| Incident reporting | 10 incidents: 6 resolved, 4 escalated, 0 open |
 
 Recovery timings are measured from incident opening to
 verified resolution in the controlled local test environment,
@@ -84,6 +84,8 @@ not total downtime or production SLA measurements.
 ```bash
 ./scripts/start.sh
 ```
+
+Grafana administrator credentials are generated in `.env` during initialization. Keep this file private.
 
 ### Access services
 
@@ -146,3 +148,7 @@ with automated verification and rollback.
 Database restoration is verified locally. Off-site backups,
 external incident notifications, production-grade secrets
 management and high availability are outside the current scope.
+
+## Monitoring dashboard
+
+![Infrastructure Operations Dashboard](docs/dashboard.png)
