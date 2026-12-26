@@ -23,6 +23,15 @@ jobs:
       - name: Validate Python syntax
         run: python3 -m compileall -q monitor app
 
+      - name: Run regression tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Validate startup scripts and dashboard
+        run: |
+          bash -n scripts/start.sh
+          bash -n scripts/stop.sh
+          python3 -m json.tool monitoring/dashboards/infrastructure-operations.json > /dev/null
+
       - name: Generate temporary database credentials
         run: |
           admin=$(openssl rand -hex 24)
@@ -133,6 +142,11 @@ jobs:
           python3 monitor/load_test.py
           sleep 3
           test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/services)" = "200"
+
+      - name: Test end-to-end automated incident recovery
+        run: |
+          docker compose up -d --wait prometheus blackbox alertmanager node-exporter
+          python3 tests/integration_recovery.py
 
       - name: Package verified release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

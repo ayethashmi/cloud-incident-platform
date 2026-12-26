@@ -3,6 +3,7 @@ import re
 import sys
 import subprocess
 import json
+import tempfile
 from pathlib import Path
 from urllib.request import urlopen
 from uuid import uuid4
@@ -32,6 +33,23 @@ def verify():
         ):
             raise RuntimeError("Database API verification failed")
 
+        required_services = {
+            "incident-demo",
+            "prometheus",
+            "grafana",
+            "alertmanager"
+        }
+
+        service_names = {
+            service["service_name"]
+            for service in data["services"]
+            if isinstance(service, dict)
+            and isinstance(service.get("service_name"), str)
+        }
+
+        if not required_services.issubset(service_names):
+            raise RuntimeError("Required database services missing")
+
 def save_active_image(image):
     path = ROOT / ".env"
     lines = path.read_text().splitlines() if path.exists() else []
@@ -43,10 +61,17 @@ def save_active_image(image):
 
     lines.append(f"APP_IMAGE={image}")
 
-    temporary = ROOT / ".env.tmp"
-    temporary.write_text("\n".join(lines) + "\n")
-    temporary.replace(path)
+    with tempfile.NamedTemporaryFile(
+        mode="w",
+        dir=ROOT,
+        prefix=".env.",
+        delete=False
+    ) as temporary:
+        temporary.write("\n".join(lines) + "\n")
+        temporary_path = Path(temporary.name)
 
+    temporary_path.chmod(0o600)
+    temporary_path.replace(path)
 
 def deploy(image):
     environment = dict(os.environ)
