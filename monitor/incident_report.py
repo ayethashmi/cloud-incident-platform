@@ -7,11 +7,14 @@ from pathlib import Path
 root = Path(__file__).resolve().parents[1]
 incidents = defaultdict(list)
 
-with open(root / "logs/incidents.jsonl") as file:
-    for line in file:
-        if line.strip():
-            event = json.loads(line)
-            incidents[event["incident_id"]].append(event)
+log_path = root / "logs/incidents.jsonl"
+
+if log_path.exists():
+    with log_path.open() as file:
+        for line in file:
+            if line.strip():
+                event = json.loads(line)
+                incidents[event["incident_id"]].append(event)
 
 rows = []
 
@@ -58,6 +61,7 @@ for incident_id, events in incidents.items():
     })
 
 output = root / "reports/incident_report.csv"
+output.parent.mkdir(parents=True, exist_ok=True)
 
 with open(output, "w", newline="") as file:
     writer = csv.DictWriter(file, fieldnames=[
